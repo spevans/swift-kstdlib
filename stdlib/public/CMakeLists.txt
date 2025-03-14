@@ -226,6 +226,7 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB_CROSS_COMPILING)
       list(APPEND EMBEDDED_STDLIB_TARGET_TRIPLES
         "i686    i686-unknown-none-elf       i686-unknown-none-elf"
         "x86_64  x86_64-unknown-none-elf     x86_64-unknown-none-elf"
+        "x86_64  x86_64-unknown-none-elf-kernel x86_64-unknown-none-elf"
       )
     endif()
 

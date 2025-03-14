@@ -1717,6 +1717,10 @@ static bool ParseLangArgs(LangOptions &Opts, ArgList &Args,
     Opts.SDKName = A->getValue();
   }
 
+  if (const Arg *A = Args.getLastArg(options::OPT_target_embedded_runtime_variant_EQ)) {
+    Opts.EmbeddedRuntimeVariant = A->getValue();
+  }
+
   if (const Arg *A = Args.getLastArg(OPT_entry_point_function_name)) {
     Opts.entryPointFunctionName = A->getValue();
   }

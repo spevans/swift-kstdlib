@@ -1294,6 +1294,11 @@ def target_variant_sdk_version : Separate<["-"], "target-variant-sdk-version">,
 def target_sdk_name : Separate<["-"], "target-sdk-name">,
   HelpText<"Canonical name of the target SDK used for compilation">;
 
+def target_embedded_runtime_variant_EQ:
+  Joined<["-"], "embedded-runtime-variant=">,
+  Flags<[FrontendOption]>,
+  HelpText<"Suffix to add to Embedded Modules to override target name">;
+
 def candidate_module_file
   : Separate<["-"], "candidate-module-file">, MetaVarName<"<path>">,
     HelpText<"Specify Swift module may be ready to use for an interface">;
