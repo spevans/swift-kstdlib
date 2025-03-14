@@ -25,6 +25,18 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB)
     endif()
     list(APPEND extra_c_compile_flags -nostdinc++)
 
+#    message(STATUS "Unicode mod: ${mod} arch: ${arch} triple: ${triple}")
+    set(EXTRA_SWIFT_COMPILE_FLAGS "")
+    if("${mod}" STREQUAL "x86_64-unknown-none-elf-kernel")
+#         list(APPEND EXTRA_SWIFT_COMPILE_FLAGS -Xfrontend -disable-red-zone)
+#         list(APPEND EXTRA_SWIFT_COMPILE_FLAGS -Xcc -mno-red-zone)
+         list(APPEND EXTRA_SWIFT_COMPILE_FLAGS -DKERNELLIB)
+         list(APPEND EXTRA_SWIFT_COMPILE_FLAGS -Xcc -DKERNELLIB)
+         list(APPEND extra_c_compile_flags -DKERNELLIB)
+#         message(STATUS "kernel: ${mod} Adding extra compile flags ${EXTRA_SWIFT_COMPILE_FLAGS}")
+    endif()
+#    message(STATUS "extra_c_compile_flags: ${extra_c_compile_flags}")
+
     set(SWIFT_SDK_embedded_ARCH_${mod}_MODULE "${mod}")
     set(SWIFT_SDK_embedded_LIB_SUBDIR "embedded")
     set(SWIFT_SDK_embedded_ARCH_${mod}_TRIPLE "${triple}")
@@ -42,6 +54,7 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB)
       UnicodeWord.cpp
 
       C_COMPILE_FLAGS ${extra_c_compile_flags}
+      SWIFT_COMPILE_FLAGS ${EXTRA_SWIFT_COMPILE_FLAGS}
       MODULE_DIR "${CMAKE_BINARY_DIR}/lib/swift/embedded"
       SDK "embedded"
       ARCHITECTURE "${mod}"

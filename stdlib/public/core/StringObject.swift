@@ -108,7 +108,7 @@ internal struct _StringObject {
   }
 
 #elseif _pointerBitWidth(_32) || _pointerBitWidth(_16)
- 
+
   @usableFromInline @frozen
   internal enum Variant {
     case immortal(UInt)
@@ -222,8 +222,14 @@ extension _StringObject {
     object: AnyObject, discriminator: UInt64, countAndFlags: CountAndFlags
   ) {
     defer { _fixLifetime(object) }
+#if KERNELLIB
+    let mask: UInt64 = 0x0fff_ffff_ffff_fff8
+    let builtinRawObject: Builtin.Int64 = Builtin.reinterpretCast(unsafeBitCast(object, to: UInt64.self) & mask)
+#else
     let builtinRawObject: Builtin.Int64 = Builtin.reinterpretCast(object)
+#endif
     let builtinDiscrim: Builtin.Int64 = discriminator._value
+
     self.init(
       bridgeObject: Builtin.reinterpretCast(
         Builtin.stringObjectOr_Int64(builtinRawObject, builtinDiscrim)),
@@ -234,8 +240,9 @@ extension _StringObject {
   @inlinable @inline(__always)
   internal init(
     pointerBits: UInt64, discriminator: UInt64, countAndFlags: CountAndFlags
-  ) {
-    let builtinValueBits: Builtin.Int64 = pointerBits._value
+ ) {
+    let clearedBits = pointerBits & ~0xF000_0000_0000_0000
+    let builtinValueBits: Builtin.Int64 = clearedBits._value
     let builtinDiscrim: Builtin.Int64 = discriminator._value
     self.init(
       bridgeObject: Builtin.valueToBridgeObject(Builtin.stringObjectOr_Int64(
@@ -403,7 +410,9 @@ extension _StringObject.Nibbles {
   // Discriminator for small strings
   @inlinable @inline(__always)
   internal static func small(isASCII: Bool) -> UInt64 {
-#if os(Android) && arch(arm64)
+#if KERNELLIB
+    return isASCII ? 0x6000_0000_0000_0000 : 0x2000_0000_0000_0000
+#elseif os(Android) && arch(arm64)
     return isASCII ? 0x00E0_0000_0000_0000 : 0x00A0_0000_0000_0000
 #else
     return isASCII ? 0xE000_0000_0000_0000 : 0xA000_0000_0000_0000
@@ -424,7 +433,9 @@ extension _StringObject.Nibbles {
   // Discriminator for large, immortal, swift-native strings
   @inlinable @inline(__always)
   internal static func largeImmortal() -> UInt64 {
-#if os(Android) && arch(arm64)
+#if KERNELLIB
+    return 0x0000_0000_0000_0000
+#elseif os(Android) && arch(arm64)
     return 0x0080_0000_0000_0000
 #else
     return 0x8000_0000_0000_0000
@@ -433,12 +444,18 @@ extension _StringObject.Nibbles {
 
   // Discriminator for large, mortal (i.e. managed), swift-native strings
   @inlinable @inline(__always)
-  internal static func largeMortal() -> UInt64 { return 0x0000_0000_0000_0000 }
+  internal static func largeMortal() -> UInt64 {
+#if KERNELLIB
+    return 0x8000_0000_0000_0000
+#else
+    return 0x0000_0000_0000_0000
+#endif
+  }
 
   internal static func largeCocoa(providesFastUTF8: Bool) -> UInt64 {
     return providesFastUTF8 ? 0x4000_0000_0000_0000 : 0x5000_0000_0000_0000
   }
-  
+
   internal static func largeFastImmortalCocoa() -> UInt64 {
     0xC000_0000_0000_0000
   }
@@ -464,6 +481,8 @@ extension _StringObject {
   internal var isImmortal: Bool {
 #if os(Android) && arch(arm64)
     return (discriminatedObjectRawBits & 0x0080_0000_0000_0000) != 0
+#elseif KERNELLIB
+    return (discriminatedObjectRawBits & 0x8000_0000_0000_0000) == 0
 #else
     return (discriminatedObjectRawBits & 0x8000_0000_0000_0000) != 0
 #endif
@@ -506,7 +525,9 @@ extension _StringObject {
   // conforms to `_AbstractStringStorage`
   @inline(__always)
   internal var hasStorage: Bool {
-#if os(Android) && arch(arm64)
+#if KERNELLIB
+    return ((discriminatedObjectRawBits ^ 0x8000_0000_0000_0000) & 0xF000_0000_0000_0000) == 0
+#elseif os(Android) && arch(arm64)
     return (discriminatedObjectRawBits & 0x00F0_0000_0000_0000) == 0
 #else
     return (discriminatedObjectRawBits & 0xF000_0000_0000_0000) == 0
@@ -559,11 +580,13 @@ extension _StringObject {
     return (discriminatedObjectRawBits & 0x4000_0000_0000_0000) != 0
 #endif
   }
-  
+
   @inline(__always)
   internal var largeFastIsConstantCocoa: Bool {
 #if os(Android) && arch(arm64)
     false
+#elseif KERNELLIB
+    (discriminatedObjectRawBits & 0xF000_0000_0000_0000) == 0x4000_0000_0000_0000
 #else
     (discriminatedObjectRawBits & 0xF000_0000_0000_0000) == 0xC000_0000_0000_0000
 #endif
@@ -940,8 +963,13 @@ extension _StringObject {
   @inlinable @inline(__always)
   internal var largeAddressBits: UInt {
     _internalInvariant(isLarge)
+#if KERNELLIB
+    return UInt(truncatingIfNeeded:
+      discriminatedObjectRawBits | ~Nibbles.largeAddressMask)
+#else
     return UInt(truncatingIfNeeded:
       discriminatedObjectRawBits & Nibbles.largeAddressMask)
+#endif
   }
 
   @inline(__always)
@@ -1319,7 +1347,7 @@ extension _StringObject {
 #error("Unknown platform")
 #endif
   }
-  
+
   @_unavailableInEmbedded
   internal init(
     constantCocoa cocoa: AnyObject,

@@ -523,7 +523,18 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB)
     list(GET list 0 arch)
     list(GET list 1 mod)
     list(GET list 2 triple)
-    
+
+#    message(STATUS "core mod: ${mod} arch: ${arch} triple: ${triple}")
+    set(EXTRA_SWIFT_COMPILE_FLAGS "")
+    set(extra_c_compile_flags "")
+    if("${mod}" STREQUAL "x86_64-unknown-none-elf-kernel")
+         list(APPEND EXTRA_SWIFT_COMPILE_FLAGS -DKERNELLIB)
+         list(APPEND EXTRA_SWIFT_COMPILE_FLAGS -Xcc -DKERNELLIB)
+         list(APPEND extra_c_compile_flags -DKERNELLIB)
+#         message(STATUS "kernel: ${mod} Adding extra compile flags ${EXTRA_SWIFT_COMPILE_FLAGS}")
+    endif()
+#    message(STATUS "extra_c_compile_flags: ${extra_c_compile_flags}")
+
     set(SWIFT_SDK_embedded_ARCH_${arch}_MODULE "${mod}")
     set(SWIFT_SDK_embedded_LIB_SUBDIR "embedded")
     set(SWIFT_SDK_embedded_ARCH_${arch}_TRIPLE "${triple}")
@@ -534,9 +545,10 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB)
       IS_STDLIB IS_STDLIB_CORE IS_FRAGILE
       ${SWIFTLIB_EMBEDDED_SOURCES}
       GYB_SOURCES ${SWIFTLIB_EMBEDDED_GYB_SOURCES}
+      C_COMPILE_FLAGS ${extra_c_compile_flags}
       SWIFT_COMPILE_FLAGS
         ${swift_stdlib_compile_flags} -Xcc -ffreestanding -enable-experimental-feature Embedded
-        -Xfrontend -enable-ossa-modules
+        ${EXTRA_SWIFT_COMPILE_FLAGS} -Xfrontend -enable-ossa-modules
       MODULE_DIR "${CMAKE_BINARY_DIR}/lib/swift/embedded"
       SDK "embedded"
       ARCHITECTURE "${arch}"

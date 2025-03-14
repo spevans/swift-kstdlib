@@ -71,13 +71,14 @@ extension _HashTable: Sendable {}
 
 extension _HashTable {
   /// The inverse of the maximum hash table load factor.
-  private static var maxLoadFactor: Double {
-    @inline(__always) get { return 3 / 4 }
-  }
+//  private static var maxLoadFactor: Double {
+//    @inline(__always) get { return 3 / 4 }
+//  }
 
   internal static func capacity(forScale scale: Int8) -> Int {
     let bucketCount = (1 as Int) &<< scale
-    return unsafe Int(Double(bucketCount) * maxLoadFactor)
+    //    return Int(Double(bucketCount) * maxLoadFactor)
+    return unsafe (bucketCount * 3) / 4
   }
 
   internal static func scale(forCapacity capacity: Int) -> Int8 {
@@ -86,7 +87,8 @@ extension _HashTable {
     // the maximum load factor. `capacity + 1` below ensures that we always
     // leave at least one hole.
     let minimumEntries = unsafe Swift.max(
-      Int((Double(capacity) / maxLoadFactor).rounded(.up)),
+      //      Int((Double(capacity) / maxLoadFactor).rounded(.up)),
+      (capacity * 4) / 3,
       capacity + 1)
     // The actual number of entries we need to allocate is the lowest power of
     // two greater than or equal to the minimum entry count. Calculate its
