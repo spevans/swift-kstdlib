@@ -169,6 +169,9 @@ namespace swift {
     /// The SDK canonical name, if known.
     std::string SDKName;
 
+    /// Embedded Library override
+    std::optional<std::string> EmbeddedRuntimeVariant;
+
     /// The lowest target OS version that code in this module may be inlined
     /// into. In resilient modules, this should match the minimum
     /// deployment target of the *first* resilient version of the module, since

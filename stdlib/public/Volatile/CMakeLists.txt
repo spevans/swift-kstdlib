@@ -48,7 +48,7 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB)
         -Xcc -ffreestanding -enable-experimental-feature Embedded
         -parse-stdlib
       C_COMPILE_FLAGS
-        -ffreestanding
+        -ffreestanding ${extra_c_compile_flags}
       MODULE_DIR "${CMAKE_BINARY_DIR}/lib/swift/embedded"
       SDK "embedded"
       ARCHITECTURE "${arch}"

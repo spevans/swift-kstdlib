@@ -14,6 +14,10 @@ import SwiftShims
 
 /// Class object and class metadata structures
 
+#if KERNELLIB
+#warning("KernelLib")
+#endif
+
 @unsafe
 public struct ClassMetadata {
   var superclassMetadata: UnsafeMutablePointer<ClassMetadata>?
@@ -120,7 +124,11 @@ public struct HeapObject {
 #endif
 
 #if _pointerBitWidth(_64)
+  #if KERNELLIB
+  static let bridgeObjectToPlainObjectMask = UInt(0xffff_ffff_ffff_fff8)
+  #else
   static let bridgeObjectToPlainObjectMask = UInt(0x8fff_ffff_ffff_fff8)
+  #endif
 #elseif _pointerBitWidth(_32)
   static let bridgeObjectToPlainObjectMask = UInt(0xffff_ffff)
 #elseif _pointerBitWidth(_16)
@@ -239,10 +247,15 @@ public func swift_deallocClassInstance(object: Builtin.RawPointer, allocatedSize
 }
 
 func swift_deallocClassInstance(object: UnsafeMutablePointer<HeapObject>, allocatedSize: Int, allocatedAlignMask: Int) {
+#if xKERNELLIB
+  if (unsafe object.pointee.refcount & HeapObject.doNotFreeBit) == 0 {
+    return
+  }
+#else
   if (unsafe object.pointee.refcount & HeapObject.doNotFreeBit) != 0 {
     return
   }
-
+#endif
   unsafe swift_slowDealloc(UnsafeMutableRawPointer(object), allocatedSize, allocatedAlignMask)
 }
 
@@ -470,7 +483,11 @@ func isValidPointerForNativeRetain(object: Builtin.RawPointer) -> Bool {
   if objectBits == 0 { return false }
 
   #if _pointerBitWidth(_64)
-  if unsafe (objectBits & HeapObject.immortalObjectPointerBit) != 0 { return false }
+#if KERNELLIB
+    if unsafe (objectBits & HeapObject.immortalObjectPointerBit) == 0 { return false }
+    #else
+    if unsafe (objectBits & HeapObject.immortalObjectPointerBit) != 0 { return false }
+    #endif
   #endif
 
   return true
@@ -568,7 +585,16 @@ public func swift_bridgeObjectRetain(object: Builtin.RawPointer) -> Builtin.RawP
 
 @c
 public func swift_bridgeObjectRetain_n(object: Builtin.RawPointer, n: UInt32) -> Builtin.RawPointer {
-  let objectBits = UInt(Builtin.ptrtoint_Word(object))
+  var objectBits = UInt(Builtin.ptrtoint_Word(object))
+  if unsafe (objectBits & HeapObject.bridgeObjectToPlainObjectMask) == 0 { return object }
+
+#if KERNELLIB
+  let tagMask: UInt = 0x7000_0000_0000_0000
+#else
+  let tagMask: UInt = 0x0000_0000_0000_0000
+#endif
+  objectBits |= tagMask
+
   let untaggedObject = unsafe Builtin.inttoptr_Word((objectBits & HeapObject.bridgeObjectToPlainObjectMask)._builtinWordValue)
   return swift_retain_n(object: untaggedObject, n: n)
 }
@@ -641,7 +667,16 @@ public func swift_bridgeObjectRelease(object: Builtin.RawPointer) {
 
 @c
 public func swift_bridgeObjectRelease_n(object: Builtin.RawPointer, n: UInt32) {
-  let objectBits = UInt(Builtin.ptrtoint_Word(object))
+  var objectBits = UInt(Builtin.ptrtoint_Word(object))
+  if unsafe (objectBits & HeapObject.bridgeObjectToPlainObjectMask) == 0 { return }
+
+#if KERNELLIB
+  let tagMask: UInt = 0x7000_0000_0000_0000
+#else
+  let tagMask: UInt = 0x0000_0000_0000_0000
+#endif
+  objectBits |= tagMask
+
   let untaggedObject = unsafe Builtin.inttoptr_Word((objectBits & HeapObject.bridgeObjectToPlainObjectMask)._builtinWordValue)
   swift_release_n(object: untaggedObject, n: n)
 }

@@ -185,7 +185,7 @@ internal func _assertionFailure(
 @inline(__always)
 #endif
 @_semantics("programtermination_point")
-@_unavailableInEmbedded
+//@_unavailableInEmbedded
 internal func _assertionFailure(
   _ prefix: StaticString, _ message: String,
   flags: UInt32

@@ -121,7 +121,7 @@ public func precondition(
   }
 }
 
-#if $Embedded
+#if false// $Embedded
 @_transparent
 public func precondition(
   _ condition: @autoclosure () -> Bool,
@@ -242,7 +242,7 @@ public func preconditionFailure(
   _conditionallyUnreachable()
 }
 
-#if $Embedded
+#if false //$Embedded
 @_transparent
 public func preconditionFailure(
   _ message: @autoclosure () -> StaticString = StaticString(),

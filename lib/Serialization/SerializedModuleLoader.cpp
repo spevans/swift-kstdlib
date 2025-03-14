@@ -55,6 +55,7 @@ namespace {
 void forEachTargetModuleBasename(const ASTContext &Ctx,
                                  llvm::function_ref<void(StringRef)> body) {
   auto normalizedTarget = getTargetSpecificModuleTriple(Ctx.LangOpts.Target);
+  bool isEmbedded = Ctx.LangOpts.hasFeature(Feature::Embedded);
 
   // An arm64 module can import an arm64e module.
   std::optional<llvm::Triple> normalizedAltTarget;
@@ -66,7 +67,11 @@ void forEachTargetModuleBasename(const ASTContext &Ctx,
     normalizedAltTarget = getTargetSpecificModuleTriple(altTarget);
   }
 
-  body(normalizedTarget.str());
+  auto target = normalizedTarget.str();
+  if (isEmbedded  && Ctx.LangOpts.EmbeddedRuntimeVariant) {
+      target += "-" + Ctx.LangOpts.EmbeddedRuntimeVariant.value();
+  }
+  body(target);
 
   if (normalizedAltTarget) {
     body(normalizedAltTarget->str());

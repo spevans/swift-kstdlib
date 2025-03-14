@@ -496,6 +496,7 @@ internal func _nonPointerBits(_ x: Builtin.BridgeObject) -> UInt {
 
 @inlinable
 @inline(__always)
+@_unavailableInEmbedded
 internal func _isObjCTaggedPointer(_ x: AnyObject) -> Bool {
   return (Builtin.reinterpretCast(x) & _objCTaggedPointerBits) != 0
 }
@@ -509,13 +510,23 @@ internal func _isObjCTaggedPointer(_ x: UInt) -> Bool {
 
 @inlinable @inline(__always) public // FIXME
 func _isTaggedObject(_ x: Builtin.BridgeObject) -> Bool {
+#if !KERNELLIB
   return _bitPattern(x) & _bridgeObjectTaggedPointerBits != 0
+#else
+  return _bitPattern(x) & _bridgeObjectTaggedPointerBits == 0
+#endif
 }
 @inlinable @inline(__always) public // FIXME
 func _isNativePointer(_ x: Builtin.BridgeObject) -> Bool {
+#if !KERNELLIB
   return (
     _bitPattern(x) & (_bridgeObjectTaggedPointerBits | _objectPointerIsObjCBit)
   ) == 0
+#else
+  return (
+    (_bitPattern(x)  ^ 0x80_00_0000_0000_0000) & (_bridgeObjectTaggedPointerBits | _objectPointerIsObjCBit)
+  ) == 0
+#endif
 }
 @inlinable @inline(__always) public // FIXME
 func _isNonTaggedObjCPointer(_ x: Builtin.BridgeObject) -> Bool {
@@ -569,9 +580,16 @@ public func _bridgeObject(taggingPayload x: UInt) -> Builtin.BridgeObject {
   let shifted = x &<< _objectPointerLowSpareBitShift
   _internalInvariant(x == (shifted &>> _objectPointerLowSpareBitShift),
     "out-of-range: limited bit range requires some zero top bits")
+#if !KERNELLIB
   _internalInvariant(shifted & _bridgeObjectTaggedPointerBits == 0,
     "out-of-range: post-shift use of tag bits")
   return _bridgeObject(fromTagged: shifted | _bridgeObjectTaggedPointerBits)
+#else
+  _internalInvariant(shifted & _bridgeObjectTaggedPointerBits != 0,
+    "out-of-range: post-shift use of tag bits")
+  return _bridgeObject(fromTagged: shifted & ~_bridgeObjectTaggedPointerBits)
+#endif
+
 }
 
 // BridgeObject -> Values
