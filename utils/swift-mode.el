@@ -26,7 +26,7 @@
     `(make-variable-buffer-local (defvar ,var ,val ,docstring))))
 
 ;; Create mode-specific variables
-(defcustom swift-basic-offset 2
+(defcustom swift-basic-offset 4
   "Default indentation width for Swift source"
   :type 'integer)
 
