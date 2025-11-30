@@ -23,6 +23,7 @@
 #include "swift/AST/ASTContext.h"
 #include "swift/AST/IRGenOptions.h"
 #include "swift/Basic/Platform.h"
+#include <cstdio>
 
 using namespace swift;
 using namespace irgen;
@@ -125,6 +126,7 @@ static void configureX86_64(IRGenModule &IGM, const llvm::Triple &triple,
       SWIFT_ABI_DARWIN_X86_64_LEAST_VALID_POINTER;
   }
 
+
   // x86-64 has every objc_msgSend variant known to humankind.
   target.ObjCUseFPRet = true;
   target.ObjCUseFP2Ret = true;
@@ -134,8 +136,19 @@ static void configureX86_64(IRGenModule &IGM, const llvm::Triple &triple,
   
   // x86-64 only has 48 effective bits of address space and reserves the high
   // half for the kernel.
-  target.SwiftRetainIgnoresNegativeValues = false;
+  target.SwiftRetainIgnoresNegativeValues = true;
 
+  if (IGM.getSwiftModule()->getASTContext().LangOpts.hasFeature(
+          Feature::Embedded)) {
+    if (IGM.Context.LangOpts.EmbeddedRuntimeVariant &&
+      IGM.Context.LangOpts.EmbeddedRuntimeVariant.value() == "kernel") {
+        auto spare =  0x0000000000000007ULL;
+        fprintf(stderr, "embedded variant kernel, setting spare mask to 0x%16.16llx\n",
+                spare);
+        target.SwiftRetainIgnoresNegativeValues = false;
+        setToMask(target.PointerSpareBits, 64, spare);
+    }
+  }
   target.UsableSwiftAsyncContextAddrIntrinsic = true;
 }
 
