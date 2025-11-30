@@ -58,6 +58,21 @@ usr/lib/swift/embedded/Swift.swiftmodule/x86_64-unknown-none-elf-kernel.swiftmod
 
 Current issues.
 
+The enum tagging bits has been worked around by only using the low three bits
+of the pointer, adjusting SWIFT_ABI_DEFAULT_64BIT_SPARE_BITS_MASK to
+0x0000000000000007ULL. This does reduce the number of tagged pointers
+that can be used in enum cases.
+
+The bits that can be marked as spare are dependant on the alignment returned
+from the malloc() implementaton. If it aligns to 16byte address then an
+extra bit can be spared.
+
+This mask is set in the TargetInfo used for code generation, and is activated
+on the -Xfrontend -embedded-runtime-variant=kernel options for now.
+A better solution may be possible in the future.
+
+
+Background on the enum issue:
 On x86_64, certain bits in the pointer are treated as spare bits eg
 ```
 // Only the bottom 56 bits are used, and heap objects are eight-byte-aligned.
@@ -80,15 +95,12 @@ but so far no other cases have shown up.
 
 
 
-
-
-
 A new branch is created each time the changes are rebased onto the latest swift
 upstream master so that the changes are kept at the top of the commits, and to
 make it easier to use an older version. The build script creates a tgz based on
 the date to maintain multiple versions.
 
-The rest of the swift repositories need to be checkedout, this can be done with
+The rest of the swift repositories need to be checked out, this can be done with
 `./utils/update-checkout --clone`.
 
 To build  on macOS use `utils/build-toolchain buildbot_osx_package,no_assertions,no_test` and
