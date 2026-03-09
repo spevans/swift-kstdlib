@@ -275,6 +275,9 @@ elseif(BOOTSTRAPPING_MODE STREQUAL "OFF")
 elseif(SWIFT_HOST_VARIANT STREQUAL "windows") # For now, don't build embedded Concurrency on Windows
   set(SWIFT_SHOULD_BUILD_EMBEDDED_CONCURRENCY FALSE)
 endif()
+
+#message(FATAL_ERROR "SWIFT_SHOULD_BUILD_EMBEDDED_CONCURRENCY: ${SWIFT_SHOULD_BUILD_EMBEDDED_CONCURRENCY} build type: ${SWIFT_STDLIB_BUILD_TYPE} bootstrapping: ${BOOTSTRAPPING_MODE}")
+
 if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB AND SWIFT_SHOULD_BUILD_EMBEDDED_CONCURRENCY)
   add_custom_target(embedded-concurrency)
   add_dependencies(embedded-libraries embedded-concurrency)

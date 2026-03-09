@@ -543,15 +543,16 @@ if(SWIFT_SHOULD_BUILD_EMBEDDED_STDLIB)
     message(STATUS "core mod: ${mod} arch: ${arch} triple: ${triple}")
     if(SWIFT_USE_SWIFT_EMBEDDED_PLATFORM)
       list(APPEND swift_embedded_stdlib_extra_compile_flags "-D" "SWIFT_USE_EMBEDDED_SWIFT_PLATFORM")
-      if("${mod}" STREQUAL "x86_64-unknown-none-elf-kernel")
-         list(APPEND swift_embedded_stdlib_extra_compile_flags -DKERNELLIB)
-         list(APPEND swift_embedded_stdlib_extra_compile_flags -Xcc -DKERNELLIB)
-         list(APPEND extra_c_compile_flags -DKERNELLIB)
-         message(STATUS "kernel: ${mod} Adding extra compile flags ${EXTRA_SWIFT_COMPILE_FLAGS}")
-      endif()
+    endif()
+    if("${mod}" STREQUAL "x86_64-unknown-none-elf-kernel")
+       list(APPEND swift_embedded_stdlib_extra_compile_flags -DKERNELLIB)
+       list(APPEND swift_embedded_stdlib_extra_compile_flags -Xcc -DKERNELLIB)
+       list(APPEND extra_c_compile_flags -DKERNELLIB)
+       message(STATUS "kernel: ${mod} Adding extra compile flags ${EXTRA_SWIFT_COMPILE_FLAGS}")
     endif()
     message(STATUS "swift_embedded_stdlib_extra_compile_flags: ${swift_embedded_stdlib_extra_compile_flags}")
     message(STATUS "extra_c_compile_flags: ${extra_c_compile_flags}")
+
     add_swift_target_library_single(
       embedded-stdlib-${mod}
       swiftCore
