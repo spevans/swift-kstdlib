@@ -1,7 +1,7 @@
 #!/bin/sh
 
 
-# cd ~/src/swift-project && docker run --rm -v `pwd`:/swift-project -w /swift-project/build -it kstdlib-builder
+# cd ~/src/swift-project && docker run --rm -v `pwd`:/swift-project -w /swift-project/swift -it kstdlib-builder
 
 ARCH=$(arch)
 NOW=$(date +%Y-%m-%d)
